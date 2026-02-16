@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Scraper - Extract Data to CSV & JSON</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        input[type="url"],
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        input[type="url"]:focus,
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .method-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .method-option {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .method-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .method-option input[type="radio"] {
+            display: none;
+        }
+
+        .method-option.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+        }
+
+        .method-option h3 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .method-option p {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results-header {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .results-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .download-buttons {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .download-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        .download-btn.json {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .download-btn.json:hover {
+            background: #e0a800;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #28a745;
+        }
+
+        .data-preview {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .data-preview pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.9em;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        .info-box strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🕷️ E-Commerce Scraper</h1>
+            <p>Extract products (name, price, image, type) to JSON</p>
+        </div>
+
+        <div class="content">
+            <form id="scrapeForm">
+                <div class="form-group">
+                    <label for="url">Website URL *</label>
+                    <input type="url" id="url" name="url" placeholder="https://example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Scraping Method</label>
+                    <div class="method-selector">
+                        <label class="method-option active" data-method="simple">
+                            <input type="radio" name="method" value="simple" checked>
+                            <h3>Products</h3>
+                            <p>Extract products (price, images, etc.)</p>
+                        </label>
+                        <label class="method-option" data-method="css">
+                            <input type="radio" name="method" value="css">
+                            <h3>CSS Selector</h3>
+                            <p>Extract using CSS</p>
+                        </label>
+                        <label class="method-option" data-method="llm">
+                            <input type="radio" name="method" value="llm">
+                            <h3>AI-Powered</h3>
+                            <p>Smart extraction (LLM)</p>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group" id="cssSelectorGroup">
+                    <label for="cssSelector">CSS Selector (optional - helps target product area)</label>
+                    <input type="text" id="cssSelector" name="cssSelector" placeholder=".product-item, .product-list, .food-item">
+                    <div class="info-box" style="margin-top: 10px;">
+                        <strong>💡 Tip:</strong> Leave empty to scrape entire page, or add selector like ".product" to focus on specific area.
+                    </div>
+                </div>
+
+                <div class="form-group" id="cssSelectorsGroup" style="display: none;">
+                    <label for="cssSelectors">CSS Selectors (JSON format)</label>
+                    <textarea id="cssSelectors" name="cssSelectors" placeholder='{"title": "h1", "price": ".price", "description": ".desc"}'></textarea>
+                    <div class="info-box">
+                        <strong>Example:</strong>
+                        <pre>{"title": "h1", "price": ".price", "description": ".desc"}</pre>
+                    </div>
+                </div>
+
+                <div class="info-box" id="llmInfo">
+                    <strong>📦 Product Extraction:</strong>
+                    Extracts products with: <strong>name</strong>, <strong>price</strong>, <strong>image</strong>, and <strong>type</strong>. Returns JSON file only. Requires GROQ_API_KEY or OPENAI_API_KEY in .env file for best results.
+                </div>
+
+                <button type="submit" class="btn" id="scrapeBtn">
+                    🚀 Start Scraping
+                </button>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Scraping website... This may take a moment.</p>
+            </div>
+
+            <div class="results" id="results">
+                <div class="results-header">
+                    <h2>✅ Scraping Complete!</h2>
+                    <p id="resultCount"></p>
+                </div>
+
+                <div class="download-buttons">
+                    <a href="#" class="download-btn json" id="downloadJson">📥 Download JSON</a>
+                </div>
+
+                <div class="data-preview">
+                    <h3>Data Preview:</h3>
+                    <pre id="dataPreview"></pre>
+                </div>
+            </div>
+
+            <div id="errorMessage"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('scrapeForm');
+        const methodOptions = document.querySelectorAll('.method-option');
+        const cssSelectorGroup = document.getElementById('cssSelectorGroup');
+        const cssSelectorsGroup = document.getElementById('cssSelectorsGroup');
+        const llmInfo = document.getElementById('llmInfo');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const errorMessage = document.getElementById('errorMessage');
+        const scrapeBtn = document.getElementById('scrapeBtn');
+        const resultCount = document.getElementById('resultCount');
+        const dataPreview = document.getElementById('dataPreview');
+        const downloadJson = document.getElementById('downloadJson');
+
+        // Method selector
+        methodOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                methodOptions.forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+                const radio = option.querySelector('input[type="radio"]');
+                radio.checked = true;
+                updateMethodUI(radio.value);
+            });
+        });
+
+        function updateMethodUI(method) {
+            if (method === 'css') {
+                cssSelectorGroup.style.display = 'block';
+                cssSelectorsGroup.style.display = 'block';
+                llmInfo.style.display = 'none';
+            } else if (method === 'llm') {
+                cssSelectorGroup.style.display = 'block';
+                cssSelectorsGroup.style.display = 'none';
+                llmInfo.style.display = 'block';
+            } else {
+                cssSelectorGroup.style.display = 'block';
+                cssSelectorsGroup.style.display = 'none';
+                llmInfo.style.display = 'block';
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const url = document.getElementById('url').value;
+            const method = document.querySelector('input[name="method"]:checked').value;
+            const cssSelector = document.getElementById('cssSelector').value;
+            const cssSelectors = document.getElementById('cssSelectors').value;
+
+            // Reset UI
+            loading.classList.add('active');
+            results.classList.remove('active');
+            errorMessage.innerHTML = '';
+            scrapeBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/scrape', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        url,
+                        method,
+                        css_selector: cssSelector || null,
+                        css_selectors: cssSelectors || null,
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Scraping failed');
+                }
+
+                // Show results
+                loading.classList.remove('active');
+                results.classList.add('active');
+                resultCount.textContent = `Extracted ${data.count} product(s)`;
+                dataPreview.textContent = JSON.stringify(data.data, null, 2);
+                downloadJson.href = `/api/download/${data.file}`;
+
+            } catch (error) {
+                loading.classList.remove('active');
+                errorMessage.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            } finally {
+                scrapeBtn.disabled = false;
+            }
+        });
+
+        // Initialize
+        updateMethodUI('simple');
+    </script>
+</body>
+</html>
